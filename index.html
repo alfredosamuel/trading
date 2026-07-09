@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BingX Trade Analytics Pro</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js">
+    </script>
+    <style>
+        :root {
+            --bg: #0d1117;
+            --surface: #161b22;
+            --surface-light: #1c2333;
+            --border: #30363d;
+            --text: #e6edf3;
+            --text-muted: #8b949e;
+            --green: #3fb950;
+            --green-bg: #1a3a2a;
+            --red: #f85149;
+            --red-bg: #3a1a1a;
+            --gold: #d2991d;
+            --accent: #f0b90b;
+            --radius: 10px;
+            --shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            line-height: 1.5;
+        }
+        .topbar {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 14px 24px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .credential-group { display: flex; align-items: center; gap: 8px; flex: 1; flex-wrap: wrap; }
+        .credential-group input {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            outline: none;
+            min-width: 160px;
+            flex: 1;
+        }
+        .btn {
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            border: none;
+            transition: 0.2s;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-primary { background: var(--accent); color: #0d1117; }
+        .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+        .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+        .status-dot.connected { background: var(--green); box-shadow: 0 0 8px rgba(63,185,80,0.6); }
+        .status-dot.disconnected { background: #5a6370; }
+        .main-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px 24px;
+            display: grid;
+            grid-template-columns: 1fr 340px;
+            gap: 20px;
+        }
+        @media (max-width: 1100px) { .main-container { grid-template-columns: 1fr; } }
+        .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 22px; }
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; font-size: 0.8rem; }
+        .calendar-grid .day-cell {
+            aspect-ratio: 1/1; border-radius: 8px; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; cursor: pointer; border: 2px solid transparent;
+            background: var(--surface-light); color: #4a5568;
+        }
+        .calendar-grid .day-cell.has-data { color: #fff; font-weight: 600; }
+        .calendar-grid .day-cell.today-indicator { border: 2px solid var(--accent) !important; }
+        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .stat-item { background: var(--surface-light); border-radius: 8px; padding: 14px 16px; text-align: center; }
+        .stat-value.green { color: var(--green); } .stat-value.red { color: var(--red); } .stat-value.orange { color: #f0883e; }
+        .chart-wrapper { height: 280px; }
+        .trades-table-wrap { max-height: 350px; overflow-y: auto; }
+        table.trades-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+        table.trades-table th { text-align: left; color: var(--text-muted); padding: 10px 12px; border-bottom: 1px solid var(--border); }
+        table.trades-table td { padding: 10px 12px; border-bottom: 1px solid rgba(48,54,61,0.5); }
+        .badge.win { background: var(--green-bg); color: var(--green); }
+        .badge.loss { background: var(--red-bg); color: var(--red); }
+        #calTooltip {
+            position: fixed; pointer-events: none; background: #1c2333; border: 1px solid var(--border);
+            border-radius: 8px; padding: 10px; font-size: 0.78rem; z-index: 200; opacity: 0; transition: opacity 0.15s;
+        }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <div class="logo" style="font-weight:700;color:var(--accent);">📈 BingX<span style="color:var(--text);font-weight:400;"> Analytics Pro</span></div>
+        <div class="credential-group">
+            <input type="text" id="apiKeyInput" placeholder="🔑 API Key" autocomplete="off">
+            <div style="position:relative;flex:1;min-width:160px;">
+                <input type="password" id="secretKeyInput" placeholder="🔒 Secret Key" style="width:100%;padding-right:36px;">
+                <button id="toggleSecret" style="position:absolute;right:10px;background:none;border:none;color:var(--text-muted);cursor:pointer;">👁️</button>
+            </div>
+            <input type="text" id="accountLabel" placeholder="📛 Nombre de cuenta">
+        </div>
+        <button class="btn btn-primary" onclick="connectAndAnalyze()">⚡ Conectar & Analizar</button>
+        <button class="btn btn-outline" onclick="loadDemoData()">📊 Demo</button>
+        <button class="btn btn-outline" onclick="exportToCSV()">📥 Exportar CSV</button>
+        <button class="btn btn-outline" onclick="copySummaryToClipboard()">📋 Copiar Resumen</button>
+        <span id="connectionStatus"><span class="status-dot disconnected"></span> Sin conectar</span>
+    </header>
+
+    <div class="main-container">
+        <div style="display:flex;flex-direction:column;gap:20px;">
+            <div class="card">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+                    <h2>📅 Calendario de Trading</h2>
+                    <div>
+                        <button onclick="navigateMonth(-1)" class="btn btn-outline btn-sm">◀</button>
+                        <span id="monthLabel" style="font-weight:600;min-width:130px;text-align:center;display:inline-block;"></span>
+                        <button onclick="navigateMonth(1)" class="btn btn-outline btn-sm">▶</button>
+                        <button onclick="goToToday()" class="btn btn-outline btn-sm">Hoy</button>
+                    </div>
+                </div>
+                <div class="calendar-grid" id="calendarGrid"></div>
+            </div>
+            <div class="card">
+                <h2>📈 Curva de P&L Acumulado</h2>
+                <div class="chart-wrapper"><canvas id="pnlChart"></canvas></div>
+            </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:20px;">
+            <div class="card">
+                <h2>📊 Resumen General</h2>
+                <div class="stats-grid" id="statsGrid">
+                    <div class="stat-item"><div class="stat-value green" id="statTotalPnl">$0.00</div><div class="stat-label">P&L Total</div></div>
+                    <div class="stat-item"><div class="stat-value" id="statWinRate">0%</div><div class="stat-label">Win Rate</div></div>
+                    <div class="stat-item"><div class="stat-value gold" id="statProfitFactor">0.00</div><div class="stat-label">Profit Factor</div></div>
+                    <div class="stat-item"><div class="stat-value" id="statTotalTrades">0</div><div class="stat-label">Total Trades</div></div>
+                    <div class="stat-item"><div class="stat-value orange" id="statTotalCommission">$0.00</div><div class="stat-label">Comisiones</div></div>
+                    <div class="stat-item"><div class="stat-value green" id="statBestDay">$0.00</div><div class="stat-label">Mejor Día</div></div>
+                    <div class="stat-item"><div class="stat-value red" id="statWorstDay">$0.00</div><div class="stat-label">Peor Día</div></div>
+                    <div class="stat-item"><div class="stat-value gold" id="statBestStreak">0</div><div class="stat-label">Mejor Racha</div></div>
+                    <div class="stat-item"><div class="stat-value" id="statMaxDrawdown">0%</div><div class="stat-label">Max Drawdown</div></div>
+                </div>
+            </div>
+            <div class="card">
+                <h2>🕐 Últimos Trades</h2>
+                <div class="trades-table-wrap">
+                    <table class="trades-table">
+                        <thead><tr><th>Fecha</th><th>Par</th><th>L/S</th><th>P&L</th><th>Comisión</th><th>Resultado</th></tr></thead>
+                        <tbody id="tradesTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="calTooltip"></div>
+    <div id="loadingOverlay" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(13,17,23,0.75);z-index:300;justify-content:center;align-items:center;"><div style="width:44px;height:44px;border:4px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 0.8s linear infinite;"></div></div>
+    <div id="toast" style="position:fixed;bottom:30px;right:30px;background:#1c2333;border:1px solid var(--border);color:var(--text);padding:14px 20px;border-radius:10px;z-index:400;transform:translateY(120px);opacity:0;transition:all 0.35s;"></div>
+
+    <script>
+        let allTrades = [];  // ← Ahora empieza vacío
+        let calendarMonth = new Date().getMonth();
+        let calendarYear = new Date().getFullYear();
+        let pnlChartInstance = null;
+
+        // Datos demo (solo se usan al presionar "Demo")
+        function generateDemoData() {
+            const trades = [];
+            const pairs = ['BTC/USDT', 'ETH/USDT', 'SOL/USDT', 'BNB/USDT', 'XRP/USDT', 'DOGE/USDT'];
+            const now = new Date();
+            const rand = (s) => { const x = Math.sin(s * 9301 + 49297) * 49297; return x - Math.floor(x); };
+            for (let d = 120; d >= 0; d--) {
+                const date = new Date(now); date.setDate(date.getDate() - d);
+                const dateStr = date.toISOString().split('T')[0];
+                if (rand(d * 7 + 42) < 0.25 && d > 5) continue;
+                const tradesCount = Math.floor(rand(d * 13 + 100) * 4) + 1;
+                for (let t = 0; t < tradesCount; t++) {
+                    const isWin = rand(d * 17 + t * 31 + 200) > 0.42;
+                    const pnl = isWin ? Math.round((rand(d * 19 + t * 7 + 300) * 180 + 15) * 100) / 100
+                                     : -Math.round((rand(d * 23 + t * 11 + 400) * 120 + 10) * 100) / 100;
+                    const notional = 500 + rand(d * 37 + t * 13 + 700) * 1500;
+                    const commission = Math.round(notional * 0.00075 * 100) / 100;
+                    trades.push({
+                        date: dateStr, pnl, pair: pairs[Math.floor(rand(d * 29 + t * 3 + 500) * pairs.length)],
+                        side: rand(d * 31 + t * 5 + 600) > 0.5 ? 'LONG' : 'SHORT',
+                        result: isWin ? 'win' : 'loss', commission
+                    });
+                }
+            }
+            return trades.sort((a, b) => b.date.localeCompare(a.date));
+        }
+
+        function computeDailyPnl(trades) {
+            const map = {};
+            trades.forEach(t => { map[t.date] = (map[t.date] || 0) + t.pnl; });
+            return map;
+        }
+
+        function renderCalendar() {
+            const grid = document.getElementById('calendarGrid');
+            const label = document.getElementById('monthLabel');
+            const dailyPnl = computeDailyPnl(allTrades);
+            const monthNames = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+            label.textContent = `${monthNames[calendarMonth]} ${calendarYear}`;
+            const firstDay = new Date(calendarYear, calendarMonth, 1);
+            const lastDay = new Date(calendarYear, calendarMonth + 1, 0);
+            const daysInMonth = lastDay.getDate();
+            let startDayOfWeek = firstDay.getDay(); startDayOfWeek = startDayOfWeek === 0 ? 6 : startDayOfWeek - 1;
+            const todayStr = new Date().toISOString().split('T')[0];
+
+            let maxAbs = 1;
+            for (let d = 1; d <= daysInMonth; d++) {
+                const ds = `${calendarYear}-${String(calendarMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+                if (dailyPnl[ds]) maxAbs = Math.max(maxAbs, Math.abs(dailyPnl[ds]));
+            }
+
+            let html = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map(h => `<div class="day-header">${h}</div>`).join('');
+            for (let i = 0; i < startDayOfWeek; i++) html += '<div class="day-cell empty"></div>';
+
+            for (let d = 1; d <= daysInMonth; d++) {
+                const ds = `${calendarYear}-${String(calendarMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+                const pnl = dailyPnl[ds];
+                const hasData = pnl !== undefined;
+                const isToday = ds === todayStr;
+                let bg = 'var(--surface-light)', color = '#4a5568';
+                if (hasData) {
+                    const intensity = Math.min(Math.abs(pnl) / maxAbs, 1);
+                    bg = pnl >= 0 ? `rgb(${Math.round(40+30*(1-intensity))},${Math.round(180+75*(1-intensity))},${Math.round(50+40*(1-intensity))})`
+                                 : `rgb(${Math.round(240+15*(1-intensity))},${Math.round(50+40*(1-intensity))},${Math.round(50+35*(1-intensity))})`;
+                    color = '#fff';
+                }
+                html += `<div class="day-cell${hasData?' has-data':''}${isToday?' today-indicator':''}" style="background:${bg};color:${color};" data-date="${ds}" data-pnl="${hasData?pnl:''}" onmouseenter="showTooltip(event,'${ds}',${hasData?pnl:'null'})" onmouseleave="hideTooltip()">${d}${hasData?`<span style="font-size:0.6rem;">${(pnl>=0?'+':'')}$${Math.abs(pnl).toFixed(0)}</span>`:''}</div>`;
+            }
+            const totalCells = startDayOfWeek + daysInMonth;
+            const remaining = totalCells % 7 === 0 ? 0 : 7 - (totalCells % 7);
+            for (let i = 0; i < remaining; i++) html += '<div class="day-cell empty"></div>';
+            grid.innerHTML = html;
+        }
+
+        function showTooltip(e, dateStr, pnl) {
+            const tooltip = document.getElementById('calTooltip');
+            if (pnl == null) { tooltip.style.opacity = '0'; return; }
+            const [y, m, d] = dateStr.split('-');
+            tooltip.innerHTML = `<strong>${d}/${m}/${y}</strong><br>${pnl>=0?'🟢':'🔴'} P&L: <strong>${(pnl>=0?'+':'')}$${Math.abs(pnl).toFixed(2)}</strong>`;
+            tooltip.style.opacity = '1';
+            tooltip.style.left = (e.clientX + 16) + 'px';
+            tooltip.style.top = (e.clientY - 40) + 'px';
+        }
+        function hideTooltip() { document.getElementById('calTooltip').style.opacity = '0'; }
+
+        function navigateMonth(d) {
+            calendarMonth += d;
+            if (calendarMonth < 0) { calendarMonth = 11; calendarYear--; }
+            if (calendarMonth > 11) { calendarMonth = 0; calendarYear++; }
+            renderCalendar();
+        }
+        function goToToday() {
+            const now = new Date(); calendarMonth = now.getMonth(); calendarYear = now.getFullYear(); renderCalendar();
+        }
+
+        function computeStats(trades) {
+            if (!trades.length) return { totalPnl:0, winRate:0, profitFactor:0, totalTrades:0, totalCommission:0, bestDay:0, worstDay:0, bestStreak:0, maxDrawdown:0 };
+            const dailyPnl = computeDailyPnl(trades);
+            const dailyValues = Object.values(dailyPnl);
+            const totalPnl = dailyValues.reduce((a,b)=>a+b,0);
+            const wins = trades.filter(t=>t.result==='win'), losses = trades.filter(t=>t.result==='loss');
+            const winRate = Math.round((wins.length/trades.length)*100);
+            const grossProfit = wins.reduce((s,t)=>s+t.pnl,0), grossLoss = Math.abs(losses.reduce((s,t)=>s+t.pnl,0));
+            const profitFactor = grossLoss>0 ? Math.round((grossProfit/grossLoss)*100)/100 : (grossProfit>0?Infinity:0);
+            const totalCommission = Math.round(trades.reduce((s,t)=>s+(t.commission||0),0)*100)/100;
+            const bestDay = Math.max(...dailyValues), worstDay = Math.min(...dailyValues);
+            const sortedDates = Object.keys(dailyPnl).sort();
+            let bestStreak=0, cur=0; sortedDates.forEach(d=>{ dailyPnl[d]>0?cur++:cur=0; bestStreak=Math.max(bestStreak,cur); });
+            let peak=0, dd=0, running=0; sortedDates.forEach(d=>{ running+=dailyPnl[d]; peak=Math.max(peak,running); dd=Math.max(dd,peak-running); });
+            const maxDrawdown = peak>0 ? Math.round((dd/peak)*1000)/10 : 0;
+            return { totalPnl:Math.round(totalPnl*100)/100, winRate, profitFactor:profitFactor===Infinity?999:profitFactor, totalTrades:trades.length, totalCommission, bestDay, worstDay, bestStreak, maxDrawdown };
+        }
+
+        function updateStats(s) {
+            document.getElementById('statTotalPnl').textContent = (s.totalPnl>=0?'+':'')+'$'+s.totalPnl.toFixed(2);
+            document.getElementById('statTotalPnl').className = 'stat-value '+(s.totalPnl>=0?'green':'red');
+            document.getElementById('statWinRate').textContent = s.winRate+'%';
+            document.getElementById('statProfitFactor').textContent = s.profitFactor===999?'∞':s.profitFactor.toFixed(2);
+            document.getElementById('statTotalTrades').textContent = s.totalTrades;
+            document.getElementById('statTotalCommission').textContent = '$'+s.totalCommission.toFixed(2);
+            document.getElementById('statBestDay').textContent = '$'+s.bestDay.toFixed(2);
+            document.getElementById('statWorstDay').textContent = '$'+Math.abs(s.worstDay).toFixed(2);
+            document.getElementById('statBestStreak').textContent = s.bestStreak;
+            document.getElementById('statMaxDrawdown').textContent = s.maxDrawdown+'%';
+        }
+
+        function updateTradesTable(trades) {
+            const tbody = document.getElementById('tradesTableBody');
+            const recent = trades.slice(0,30);
+            tbody.innerHTML = recent.length ? recent.map(t=>{
+                const [y,m,d] = t.date.split('-');
+                return `<tr><td>${d}/${m}/${y}</td><td>${t.pair}</td><td>${t.side}</td><td style="color:var(--${t.pnl>=0?'green':'red'})">${(t.pnl>=0?'+':'')}$${Math.abs(t.pnl).toFixed(2)}</td><td>$${t.commission.toFixed(2)}</td><td><span class="badge ${t.result}">${t.result==='win'?'GANANCIA':'PÉRDIDA'}</span></td></tr>`;
+            }).join('') : '<tr><td colspan="6" style="text-align:center;padding:30px;">Sin trades</td></tr>';
+        }
+
+        function updatePnlChart(trades) {
+            if (pnlChartInstance) pnlChartInstance.destroy();
+            const dailyPnl = computeDailyPnl(trades);
+            const sortedDates = Object.keys(dailyPnl).sort();
+            if (!sortedDates.length) return;
+            const cutoff = new Date(); cutoff.setDate(cutoff.getDate()-90);
+            const cutoffStr = cutoff.toISOString().split('T')[0];
+            const filtered = sortedDates.filter(d=>d>=cutoffStr);
+            let running=0; const cumulative = filtered.map(d=>{ running+=dailyPnl[d]; return Math.round(running*100)/100; });
+            const labels = filtered.map(d=>d.slice(5));
+            const ctx = document.getElementById('pnlChart').getContext('2d');
+            pnlChartInstance = new Chart(ctx, {
+                type:'line', data:{ labels, datasets:[{ data:cumulative, borderColor:'#3fb950', backgroundColor:'rgba(63,185,80,0.1)', fill:true, tension:0.35, pointRadius:0 }] },
+                options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ x:{ticks:{color:'#8b949e'},grid:{color:'#30363d'}}, y:{ticks:{color:'#8b949e',callback:v=>'$'+v},grid:{color:'#30363d'}} } }
+            });
+        }
+
+        function updateAllUI() {
+            renderCalendar();
+            const stats = computeStats(allTrades);
+            updateStats(stats);
+            updateTradesTable(allTrades);
+            updatePnlChart(allTrades);
+        }
+
+        function setConnected(state, label) {
+            const statusEl = document.getElementById('connectionStatus');
+            statusEl.innerHTML = state ? '<span class="status-dot connected"></span> Conectado: <strong>'+label+'</strong>' : '<span class="status-dot disconnected"></span> Sin conectar';
+        }
+
+        function showToast(msg, type) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg; toast.style.transform = 'translateY(0)'; toast.style.opacity = '1';
+            toast.style.borderColor = type==='error'?'var(--red)':'var(--green)';
+            clearTimeout(toast._timeout);
+            toast._timeout = setTimeout(()=>{ toast.style.transform='translateY(120px)'; toast.style.opacity='0'; }, 3000);
+        }
+
+        // Conexión simulada (reemplazar con API real)
+        function connectAndAnalyze() {
+            const apiKey = document.getElementById('apiKeyInput').value.trim();
+            const secretKey = document.getElementById('secretKeyInput').value.trim();
+            if (!apiKey || !secretKey) return showToast('Ingresa API Key y Secret Key', 'error');
+            document.getElementById('loadingOverlay').style.display = 'flex';
+            setTimeout(() => {
+                // Aquí iría la llamada real a la API de BingX.
+                // Por ahora, cargamos datos demo para simular, pero tú debes reemplazar
+                // esta asignación con los datos que obtengas de la API.
+                allTrades = generateDemoData();  // ← Sustituir con tus datos reales
+                updateAllUI();
+                setConnected(true, document.getElementById('accountLabel').value || 'Cuenta BingX');
+                document.getElementById('loadingOverlay').style.display = 'none';
+                showToast('✅ Conectado (simulado). Reemplaza con tu API real.', 'success');
+            }, 1200);
+        }
+
+        function loadDemoData() {
+            document.getElementById('loadingOverlay').style.display = 'flex';
+            setTimeout(() => {
+                allTrades = generateDemoData();
+                updateAllUI();
+                setConnected(true, 'Cuenta Demo');
+                document.getElementById('loadingOverlay').style.display = 'none';
+                showToast('📊 Datos demo cargados', 'success');
+            }, 600);
+        }
+
+        function exportToCSV() {
+            if (!allTrades.length) return showToast('No hay trades', 'error');
+            let csv = 'Fecha,Par,Lado,P&L,Comision,Resultado\n';
+            allTrades.forEach(t=>{ csv+=`${t.date},${t.pair},${t.side},${t.pnl},${t.commission},${t.result==='win'?'GANANCIA':'PERDIDA'}\n`; });
+            const blob = new Blob([csv],{type:'text/csv'});
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'bingx_trades.csv'; a.click();
+            showToast('📥 CSV descargado', 'success');
+        }
+
+        function copySummaryToClipboard() {
+            const s = computeStats(allTrades);
+            const text = `📊 Resumen BingX\nP&L Total: ${s.totalPnl>=0?'+':''}$${s.totalPnl.toFixed(2)}\nWin Rate: ${s.winRate}%\nProfit Factor: ${s.profitFactor===999?'∞':s.profitFactor}\nTrades: ${s.totalTrades}\nComisiones: $${s.totalCommission.toFixed(2)}\nMejor Día: $${s.bestDay.toFixed(2)}\nPeor Día: -$${Math.abs(s.worstDay).toFixed(2)}\nMejor Racha: ${s.bestStreak}\nMax Drawdown: ${s.maxDrawdown}%`;
+            navigator.clipboard.writeText(text).then(()=>showToast('📋 Resumen copiado', 'success')).catch(()=>showToast('Error al copiar', 'error'));
+        }
+
+        document.getElementById('toggleSecret').addEventListener('click', function(){
+            const input = document.getElementById('secretKeyInput');
+            input.type = input.type === 'password' ? 'text' : 'password';
+            this.textContent = input.type === 'password' ? '👁️' : '🙈';
+        });
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'ArrowLeft' && !document.activeElement?.closest('input')) navigateMonth(-1);
+            if (e.key === 'ArrowRight' && !document.activeElement?.closest('input')) navigateMonth(1);
+            if (e.key === 't' && !document.activeElement?.closest('input')) goToToday();
+        });
+
+        // Inicializar completamente vacío
+        updateAllUI();
+        goToToday();
+    </script>
+</body>
+</html>
