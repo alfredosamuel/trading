@@ -1,418 +1,729 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>BingX Trade Analytics Pro</title>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js">
-    </script>
-    <style>
-        :root {
-            --bg: #0d1117;
-            --surface: #161b22;
-            --surface-light: #1c2333;
-            --border: #30363d;
-            --text: #e6edf3;
-            --text-muted: #8b949e;
-            --green: #3fb950;
-            --green-bg: #1a3a2a;
-            --red: #f85149;
-            --red-bg: #3a1a1a;
-            --gold: #d2991d;
-            --accent: #f0b90b;
-            --radius: 10px;
-            --shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
-        }
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body {
-            font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
-            background: var(--bg);
-            color: var(--text);
-            min-height: 100vh;
-            line-height: 1.5;
-        }
-        .topbar {
-            background: var(--surface);
-            border-bottom: 1px solid var(--border);
-            padding: 14px 24px;
-            display: flex;
-            align-items: center;
-            gap: 16px;
-            flex-wrap: wrap;
-            position: sticky;
-            top: 0;
-            z-index: 100;
-        }
-        .credential-group { display: flex; align-items: center; gap: 8px; flex: 1; flex-wrap: wrap; }
-        .credential-group input {
-            background: var(--bg);
-            border: 1px solid var(--border);
-            color: var(--text);
-            padding: 10px 14px;
-            border-radius: 8px;
-            font-size: 0.85rem;
-            outline: none;
-            min-width: 160px;
-            flex: 1;
-        }
-        .btn {
-            padding: 10px 20px;
-            border-radius: 8px;
-            font-weight: 600;
-            font-size: 0.85rem;
-            cursor: pointer;
-            border: none;
-            transition: 0.2s;
-            white-space: nowrap;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-        .btn-primary { background: var(--accent); color: #0d1117; }
-        .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
-        .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-        .status-dot.connected { background: var(--green); box-shadow: 0 0 8px rgba(63,185,80,0.6); }
-        .status-dot.disconnected { background: #5a6370; }
-        .main-container {
-            max-width: 1400px;
-            margin: 0 auto;
-            padding: 20px 24px;
-            display: grid;
-            grid-template-columns: 1fr 340px;
-            gap: 20px;
-        }
-        @media (max-width: 1100px) { .main-container { grid-template-columns: 1fr; } }
-        .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 22px; }
-        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; font-size: 0.8rem; }
-        .calendar-grid .day-cell {
-            aspect-ratio: 1/1; border-radius: 8px; display: flex; flex-direction: column;
-            align-items: center; justify-content: center; cursor: pointer; border: 2px solid transparent;
-            background: var(--surface-light); color: #4a5568;
-        }
-        .calendar-grid .day-cell.has-data { color: #fff; font-weight: 600; }
-        .calendar-grid .day-cell.today-indicator { border: 2px solid var(--accent) !important; }
-        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-        .stat-item { background: var(--surface-light); border-radius: 8px; padding: 14px 16px; text-align: center; }
-        .stat-value.green { color: var(--green); } .stat-value.red { color: var(--red); } .stat-value.orange { color: #f0883e; }
-        .chart-wrapper { height: 280px; }
-        .trades-table-wrap { max-height: 350px; overflow-y: auto; }
-        table.trades-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
-        table.trades-table th { text-align: left; color: var(--text-muted); padding: 10px 12px; border-bottom: 1px solid var(--border); }
-        table.trades-table td { padding: 10px 12px; border-bottom: 1px solid rgba(48,54,61,0.5); }
-        .badge.win { background: var(--green-bg); color: var(--green); }
-        .badge.loss { background: var(--red-bg); color: var(--red); }
-        #calTooltip {
-            position: fixed; pointer-events: none; background: #1c2333; border: 1px solid var(--border);
-            border-radius: 8px; padding: 10px; font-size: 0.78rem; z-index: 200; opacity: 0; transition: opacity 0.15s;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PANEL_OPERACIÓN // v1.0</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#080b10;
+    --panel:#0f151d;
+    --panel-2:#131a23;
+    --line:#1e2731;
+    --text:#dbe4ee;
+    --muted:#5f6e7d;
+    --cont:#33ffb5;     /* continuación / tendencia */
+    --cont-dim: rgba(51,255,181,0.12);
+    --rev:#ff3ec8;       /* mean reversion */
+    --rev-dim: rgba(255,62,200,0.12);
+    --util:#ffb830;      /* útil / riesgo */
+    --util-dim: rgba(255,184,48,0.12);
+    --data:#22d3ee;      /* datos / VP */
+    --danger:#ff4d5e;
+  }
+
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+
+  body{
+    margin:0;
+    background:
+      radial-gradient(ellipse at top left, rgba(51,255,181,0.05), transparent 45%),
+      radial-gradient(ellipse at bottom right, rgba(255,62,200,0.05), transparent 45%),
+      var(--bg);
+    color:var(--text);
+    font-family:'Inter', sans-serif;
+    min-height:100vh;
+    padding:18px 14px 60px;
+  }
+
+  /* ── scanline texture ── */
+  body::before{
+    content:"";
+    position:fixed; inset:0;
+    background:repeating-linear-gradient(180deg, rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 1px, transparent 1px, transparent 3px);
+    pointer-events:none;
+    z-index:1;
+  }
+
+  .wrap{max-width:720px; margin:0 auto; position:relative; z-index:2;}
+
+  /* ── HEADER / STATUS BAR ── */
+  header{
+    border:1px solid var(--line);
+    background:linear-gradient(180deg, var(--panel-2), var(--panel));
+    border-radius:10px;
+    padding:16px 18px;
+    margin-bottom:14px;
+  }
+  .status-row{
+    display:flex; justify-content:space-between; align-items:center;
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px; color:var(--muted); letter-spacing:0.5px;
+    margin-bottom:10px;
+  }
+  .status-row .dot{
+    display:inline-block; width:7px; height:7px; border-radius:50%;
+    background:var(--cont); margin-right:6px;
+    box-shadow:0 0 8px var(--cont);
+    animation:pulse 2s infinite;
+  }
+  @keyframes pulse{0%,100%{opacity:1;} 50%{opacity:0.35;}}
+
+  h1{
+    font-family:'Rajdhani', sans-serif;
+    font-weight:700;
+    font-size:26px;
+    letter-spacing:1px;
+    margin:0 0 2px;
+    color:#fff;
+    text-transform:uppercase;
+  }
+  h1 span{color:var(--cont); text-shadow:0 0 14px rgba(51,255,181,0.5);}
+  .sub{font-size:12.5px; color:var(--muted); font-family:'JetBrains Mono',monospace;}
+
+  .pairs{display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;}
+  .chip{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    padding:5px 10px;
+    border-radius:20px;
+    border:1px solid var(--line);
+    color:var(--muted);
+    background:var(--panel-2);
+  }
+
+  /* ── TABS ── */
+  .tabs{
+    display:grid; grid-template-columns:1fr 1fr 1fr;
+    gap:8px; margin-bottom:14px;
+  }
+  .tab{
+    font-family:'Rajdhani', sans-serif;
+    font-weight:700;
+    font-size:14px;
+    letter-spacing:0.5px;
+    text-transform:uppercase;
+    text-align:center;
+    padding:12px 6px;
+    border-radius:8px;
+    border:1px solid var(--line);
+    background:var(--panel);
+    color:var(--muted);
+    cursor:pointer;
+    transition:all .15s ease;
+    user-select:none;
+  }
+  .tab small{display:block; font-family:'JetBrains Mono',monospace; font-weight:500; font-size:9.5px; margin-top:2px; letter-spacing:0.5px; opacity:0.7;}
+  .tab.active[data-mode="cont"]{border-color:var(--cont); color:var(--cont); background:var(--cont-dim); box-shadow:0 0 16px rgba(51,255,181,0.15);}
+  .tab.active[data-mode="rev"]{border-color:var(--rev); color:var(--rev); background:var(--rev-dim); box-shadow:0 0 16px rgba(255,62,200,0.15);}
+  .tab.active[data-mode="util"]{border-color:var(--util); color:var(--util); background:var(--util-dim); box-shadow:0 0 16px rgba(255,184,48,0.15);}
+
+  /* ── PROGRESS ── */
+  .progress-wrap{
+    display:flex; align-items:center; gap:10px;
+    margin-bottom:14px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px; color:var(--muted);
+  }
+  .progress-bar{flex:1; height:6px; border-radius:4px; background:var(--panel-2); overflow:hidden; border:1px solid var(--line);}
+  .progress-fill{height:100%; width:0%; border-radius:4px; transition:width .3s ease;}
+  .progress-fill.cont{background:var(--cont); box-shadow:0 0 10px var(--cont);}
+  .progress-fill.rev{background:var(--rev); box-shadow:0 0 10px var(--rev);}
+  .progress-fill.util{background:var(--util); box-shadow:0 0 10px var(--util);}
+  .reset-btn{
+    font-family:'JetBrains Mono',monospace; font-size:10.5px; color:var(--muted);
+    background:var(--panel-2); border:1px solid var(--line); border-radius:6px;
+    padding:6px 9px; cursor:pointer;
+  }
+  .reset-btn:hover{color:var(--text); border-color:var(--muted);}
+
+  /* ── PANELS ── */
+  .panel{display:none;}
+  .panel.active{display:block; animation:fadein .25s ease;}
+  @keyframes fadein{from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);}}
+
+  /* ── STEP CARD ── */
+  .step{
+    border:1px solid var(--line);
+    background:var(--panel);
+    border-radius:10px;
+    margin-bottom:10px;
+    overflow:hidden;
+    border-left:3px solid var(--line);
+    transition:border-color .2s ease;
+  }
+  .step[data-accent="cont"]{border-left-color:var(--cont);}
+  .step[data-accent="rev"]{border-left-color:var(--rev);}
+  .step[data-accent="util"]{border-left-color:var(--util);}
+  .step.done{opacity:0.5;}
+
+  .step-head{
+    display:flex; align-items:flex-start; gap:12px;
+    padding:14px 14px;
+    cursor:pointer;
+  }
+  .checkbox{
+    flex-shrink:0;
+    width:22px; height:22px;
+    border-radius:6px;
+    border:2px solid var(--line);
+    margin-top:2px;
+    display:flex; align-items:center; justify-content:center;
+    transition:all .15s ease;
+  }
+  .step[data-accent="cont"] .checkbox.checked{background:var(--cont); border-color:var(--cont); box-shadow:0 0 10px rgba(51,255,181,0.6);}
+  .step[data-accent="rev"] .checkbox.checked{background:var(--rev); border-color:var(--rev); box-shadow:0 0 10px rgba(255,62,200,0.6);}
+  .step[data-accent="util"] .checkbox.checked{background:var(--util); border-color:var(--util); box-shadow:0 0 10px rgba(255,184,48,0.6);}
+  .checkbox svg{width:13px; height:13px; display:none;}
+  .checkbox.checked svg{display:block;}
+
+  .step-title-wrap{flex:1; min-width:0;}
+  .step-num{
+    font-family:'JetBrains Mono',monospace;
+    font-size:10.5px;
+    color:var(--muted);
+    letter-spacing:1px;
+  }
+  .step[data-accent="cont"] .step-num{color:var(--cont);}
+  .step[data-accent="rev"] .step-num{color:var(--rev);}
+  .step[data-accent="util"] .step-num{color:var(--util);}
+
+  .step-title{
+    font-family:'Rajdhani', sans-serif;
+    font-weight:600;
+    font-size:16.5px;
+    color:#fff;
+    margin-top:1px;
+    line-height:1.25;
+  }
+  .step.done .step-title{text-decoration:line-through; color:var(--muted);}
+
+  .chevron{flex-shrink:0; margin-top:6px; color:var(--muted); transition:transform .2s ease;}
+  .step.open .chevron{transform:rotate(180deg);}
+
+  .step-body{
+    max-height:0;
+    overflow:hidden;
+    transition:max-height .25s ease;
+  }
+  .step.open .step-body{max-height:600px;}
+  .step-body-inner{
+    padding:0 14px 16px 48px;
+    font-size:13.5px;
+    line-height:1.55;
+    color:var(--text);
+  }
+  .step-body-inner ul{margin:0; padding-left:18px;}
+  .step-body-inner li{margin-bottom:6px;}
+  .step-body-inner li::marker{color:var(--muted);}
+  .callout{
+    margin-top:10px;
+    padding:9px 11px;
+    border-radius:7px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:11.5px;
+    display:flex; gap:8px; align-items:flex-start;
+  }
+  .callout.data{background:rgba(34,211,238,0.08); border:1px solid rgba(34,211,238,0.25); color:var(--data);}
+  .callout.warn{background:rgba(255,77,94,0.08); border:1px solid rgba(255,77,94,0.25); color:var(--danger);}
+
+  /* ── GLOSARIO ── */
+  details.glossary{
+    border:1px solid var(--line);
+    background:var(--panel);
+    border-radius:10px;
+    margin-top:18px;
+    padding:12px 14px;
+  }
+  details.glossary summary{
+    cursor:pointer;
+    font-family:'Rajdhani',sans-serif;
+    font-weight:700;
+    font-size:14px;
+    color:var(--text);
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+  }
+  .glo-item{margin-top:10px; font-size:13px; line-height:1.5;}
+  .glo-term{font-family:'JetBrains Mono',monospace; color:var(--data); font-weight:600;}
+
+  footer{
+    text-align:center;
+    margin-top:24px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:10.5px;
+    color:var(--muted);
+    line-height:1.6;
+  }
+</style>
 </head>
 <body>
-    <header class="topbar">
-        <div class="logo" style="font-weight:700;color:var(--accent);">📈 BingX<span style="color:var(--text);font-weight:400;"> Analytics Pro</span></div>
-        <div class="credential-group">
-            <input type="text" id="apiKeyInput" placeholder="🔑 API Key" autocomplete="off">
-            <div style="position:relative;flex:1;min-width:160px;">
-                <input type="password" id="secretKeyInput" placeholder="🔒 Secret Key" style="width:100%;padding-right:36px;">
-                <button id="toggleSecret" style="position:absolute;right:10px;background:none;border:none;color:var(--text-muted);cursor:pointer;">👁️</button>
-            </div>
-            <input type="text" id="accountLabel" placeholder="📛 Nombre de cuenta">
-        </div>
-        <button class="btn btn-primary" onclick="connectAndAnalyze()">⚡ Conectar & Analizar</button>
-        <button class="btn btn-outline" onclick="loadDemoData()">📊 Demo</button>
-        <button class="btn btn-outline" onclick="exportToCSV()">📥 Exportar CSV</button>
-        <button class="btn btn-outline" onclick="copySummaryToClipboard()">📋 Copiar Resumen</button>
-        <span id="connectionStatus"><span class="status-dot disconnected"></span> Sin conectar</span>
-    </header>
+<div class="wrap">
 
-    <div class="main-container">
-        <div style="display:flex;flex-direction:column;gap:20px;">
-            <div class="card">
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
-                    <h2>📅 Calendario de Trading</h2>
-                    <div>
-                        <button onclick="navigateMonth(-1)" class="btn btn-outline btn-sm">◀</button>
-                        <span id="monthLabel" style="font-weight:600;min-width:130px;text-align:center;display:inline-block;"></span>
-                        <button onclick="navigateMonth(1)" class="btn btn-outline btn-sm">▶</button>
-                        <button onclick="goToToday()" class="btn btn-outline btn-sm">Hoy</button>
-                    </div>
-                </div>
-                <div class="calendar-grid" id="calendarGrid"></div>
-            </div>
-            <div class="card">
-                <h2>📈 Curva de P&L Acumulado</h2>
-                <div class="chart-wrapper"><canvas id="pnlChart"></canvas></div>
-            </div>
+  <header>
+    <div class="status-row">
+      <span><span class="dot"></span>SISTEMA ACTIVO — CHECKLIST OPERATIVO</span>
+      <span id="clock"></span>
+    </div>
+    <h1>PANEL DE <span>OPERACIÓN</span></h1>
+    <div class="sub">VP + EMA 21/50 + SQZ HISTOGRAM + S/R + WYCKOFF</div>
+    <div class="pairs">
+      <span class="chip">BTC/USDT</span>
+      <span class="chip">XAU/USD</span>
+      <span class="chip">15M – 4H</span>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <div class="tab active" data-mode="cont" onclick="setMode('cont')">Continuación<small>tendencia</small></div>
+    <div class="tab" data-mode="rev" onclick="setMode('rev')">Reversión<small>mean reversion</small></div>
+    <div class="tab" data-mode="util" onclick="setMode('util')">Útil<small>riesgo &amp; hábitos</small></div>
+  </div>
+
+  <div class="progress-wrap">
+    <span id="progress-label">0/7 CONFIRMADO</span>
+    <div class="progress-bar"><div class="progress-fill cont" id="progress-fill"></div></div>
+    <div class="reset-btn" onclick="resetMode()">RESET</div>
+  </div>
+
+  <!-- ══════════════ CONTINUACIÓN ══════════════ -->
+  <div class="panel active" id="panel-cont">
+
+    <div class="step" data-accent="cont">
+      <div class="step-head" onclick="toggleStep(this)">
+        <div class="checkbox" onclick="toggleCheck(event,this)"><svg viewBox="0 0 24 24" fill="none"><path d="M4 12l5 5L20 6" stroke="#08110d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="step-title-wrap">
+          <div class="step-num">PASO 01 — CONTEXTO</div>
+          <div class="step-title">Fase Wyckoff en timeframe alto</div>
         </div>
-        <div style="display:flex;flex-direction:column;gap:20px;">
-            <div class="card">
-                <h2>📊 Resumen General</h2>
-                <div class="stats-grid" id="statsGrid">
-                    <div class="stat-item"><div class="stat-value green" id="statTotalPnl">$0.00</div><div class="stat-label">P&L Total</div></div>
-                    <div class="stat-item"><div class="stat-value" id="statWinRate">0%</div><div class="stat-label">Win Rate</div></div>
-                    <div class="stat-item"><div class="stat-value gold" id="statProfitFactor">0.00</div><div class="stat-label">Profit Factor</div></div>
-                    <div class="stat-item"><div class="stat-value" id="statTotalTrades">0</div><div class="stat-label">Total Trades</div></div>
-                    <div class="stat-item"><div class="stat-value orange" id="statTotalCommission">$0.00</div><div class="stat-label">Comisiones</div></div>
-                    <div class="stat-item"><div class="stat-value green" id="statBestDay">$0.00</div><div class="stat-label">Mejor Día</div></div>
-                    <div class="stat-item"><div class="stat-value red" id="statWorstDay">$0.00</div><div class="stat-label">Peor Día</div></div>
-                    <div class="stat-item"><div class="stat-value gold" id="statBestStreak">0</div><div class="stat-label">Mejor Racha</div></div>
-                    <div class="stat-item"><div class="stat-value" id="statMaxDrawdown">0%</div><div class="stat-label">Max Drawdown</div></div>
-                </div>
-            </div>
-            <div class="card">
-                <h2>🕐 Últimos Trades</h2>
-                <div class="trades-table-wrap">
-                    <table class="trades-table">
-                        <thead><tr><th>Fecha</th><th>Par</th><th>L/S</th><th>P&L</th><th>Comisión</th><th>Resultado</th></tr></thead>
-                        <tbody id="tradesTableBody"></tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
+        <div class="chevron">▾</div>
+      </div>
+      <div class="step-body"><div class="step-body-inner">
+        <ul>
+          <li>Acumulación o Markup → sólo largos</li>
+          <li>Distribución o Markdown → sólo cortos</li>
+          <li>Si estás en rango lateral → operás los extremos, no la mitad</li>
+        </ul>
+      </div></div>
     </div>
 
-    <div id="calTooltip"></div>
-    <div id="loadingOverlay" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(13,17,23,0.75);z-index:300;justify-content:center;align-items:center;"><div style="width:44px;height:44px;border:4px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 0.8s linear infinite;"></div></div>
-    <div id="toast" style="position:fixed;bottom:30px;right:30px;background:#1c2333;border:1px solid var(--border);color:var(--text);padding:14px 20px;border-radius:10px;z-index:400;transform:translateY(120px);opacity:0;transition:all 0.35s;"></div>
+    <div class="step" data-accent="cont">
+      <div class="step-head" onclick="toggleStep(this)">
+        <div class="checkbox" onclick="toggleCheck(event,this)"><svg viewBox="0 0 24 24" fill="none"><path d="M4 12l5 5L20 6" stroke="#08110d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="step-title-wrap">
+          <div class="step-num">PASO 02 — ESTRUCTURA</div>
+          <div class="step-title">Confluencia S/R + Volume Profile</div>
+        </div>
+        <div class="chevron">▾</div>
+      </div>
+      <div class="step-body"><div class="step-body-inner">
+        <ul>
+          <li>Marcá el S/R estructural (máximos/mínimos relevantes)</li>
+          <li>¿El POC o el borde de la Value Area cae en esa misma zona?</li>
+        </ul>
+        <div class="callout data">⬥ S/R + POC/VA en el mismo nivel = zona de alta probabilidad</div>
+      </div></div>
+    </div>
 
-    <script>
-        let allTrades = [];  // ← Ahora empieza vacío
-        let calendarMonth = new Date().getMonth();
-        let calendarYear = new Date().getFullYear();
-        let pnlChartInstance = null;
+    <div class="step" data-accent="cont">
+      <div class="step-head" onclick="toggleStep(this)">
+        <div class="checkbox" onclick="toggleCheck(event,this)"><svg viewBox="0 0 24 24" fill="none"><path d="M4 12l5 5L20 6" stroke="#08110d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="step-title-wrap">
+          <div class="step-num">PASO 03 — TENDENCIA</div>
+          <div class="step-title">EMA 21 / EMA 50 confirman el sesgo</div>
+        </div>
+        <div class="chevron">▾</div>
+      </div>
+      <div class="step-body"><div class="step-body-inner">
+        <ul>
+          <li>Largos: precio arriba de ambas EMAs y EMA21 &gt; EMA50</li>
+          <li>Cortos: precio abajo de ambas EMAs y EMA21 &lt; EMA50</li>
+          <li>Bonus: si el precio toca una EMA y rebota justo en tu zona, es confirmación extra</li>
+        </ul>
+      </div></div>
+    </div>
 
-        // Datos demo (solo se usan al presionar "Demo")
-        function generateDemoData() {
-            const trades = [];
-            const pairs = ['BTC/USDT', 'ETH/USDT', 'SOL/USDT', 'BNB/USDT', 'XRP/USDT', 'DOGE/USDT'];
-            const now = new Date();
-            const rand = (s) => { const x = Math.sin(s * 9301 + 49297) * 49297; return x - Math.floor(x); };
-            for (let d = 120; d >= 0; d--) {
-                const date = new Date(now); date.setDate(date.getDate() - d);
-                const dateStr = date.toISOString().split('T')[0];
-                if (rand(d * 7 + 42) < 0.25 && d > 5) continue;
-                const tradesCount = Math.floor(rand(d * 13 + 100) * 4) + 1;
-                for (let t = 0; t < tradesCount; t++) {
-                    const isWin = rand(d * 17 + t * 31 + 200) > 0.42;
-                    const pnl = isWin ? Math.round((rand(d * 19 + t * 7 + 300) * 180 + 15) * 100) / 100
-                                     : -Math.round((rand(d * 23 + t * 11 + 400) * 120 + 10) * 100) / 100;
-                    const notional = 500 + rand(d * 37 + t * 13 + 700) * 1500;
-                    const commission = Math.round(notional * 0.00075 * 100) / 100;
-                    trades.push({
-                        date: dateStr, pnl, pair: pairs[Math.floor(rand(d * 29 + t * 3 + 500) * pairs.length)],
-                        side: rand(d * 31 + t * 5 + 600) > 0.5 ? 'LONG' : 'SHORT',
-                        result: isWin ? 'win' : 'loss', commission
-                    });
-                }
-            }
-            return trades.sort((a, b) => b.date.localeCompare(a.date));
-        }
+    <div class="step" data-accent="cont">
+      <div class="step-head" onclick="toggleStep(this)">
+        <div class="checkbox" onclick="toggleCheck(event,this)"><svg viewBox="0 0 24 24" fill="none"><path d="M4 12l5 5L20 6" stroke="#08110d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="step-title-wrap">
+          <div class="step-num">PASO 04 — TIMING</div>
+          <div class="step-title">Histograma Squeeze girando a favor</div>
+        </div>
+        <div class="chevron">▾</div>
+      </div>
+      <div class="step-body"><div class="step-body-inner">
+        <ul>
+          <li>Precio en zona de confluencia + histograma pasando de claro a oscuro en tu dirección</li>
+          <li>No entrás solo por color — entrás por el <em>cambio</em> de color en la zona correcta</li>
+        </ul>
+      </div></div>
+    </div>
 
-        function computeDailyPnl(trades) {
-            const map = {};
-            trades.forEach(t => { map[t.date] = (map[t.date] || 0) + t.pnl; });
-            return map;
-        }
+    <div class="step" data-accent="cont">
+      <div class="step-head" onclick="toggleStep(this)">
+        <div class="checkbox" onclick="toggleCheck(event,this)"><svg viewBox="0 0 24 24" fill="none"><path d="M4 12l5 5L20 6" stroke="#08110d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="step-title-wrap">
+          <div class="step-num">PASO 05 — CONFIRMACIÓN</div>
+          <div class="step-title">Patrón Wyckoff en la zona</div>
+        </div>
+        <div class="chevron">▾</div>
+      </div>
+      <div class="step-body"><div class="step-body-inner">
+        <ul>
+          <li>Zona de acumulación → Spring, Test o Sign of Strength (SOS)</li>
+          <li>Zona de distribución → UTAD o Sign of Weakness (SOW)</li>
+        </ul>
+      </div></div>
+    </div>
 
-        function renderCalendar() {
-            const grid = document.getElementById('calendarGrid');
-            const label = document.getElementById('monthLabel');
-            const dailyPnl = computeDailyPnl(allTrades);
-            const monthNames = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
-            label.textContent = `${monthNames[calendarMonth]} ${calendarYear}`;
-            const firstDay = new Date(calendarYear, calendarMonth, 1);
-            const lastDay = new Date(calendarYear, calendarMonth + 1, 0);
-            const daysInMonth = lastDay.getDate();
-            let startDayOfWeek = firstDay.getDay(); startDayOfWeek = startDayOfWeek === 0 ? 6 : startDayOfWeek - 1;
-            const todayStr = new Date().toISOString().split('T')[0];
+    <div class="step" data-accent="cont">
+      <div class="step-head" onclick="toggleStep(this)">
+        <div class="checkbox" onclick="toggleCheck(event,this)"><svg viewBox="0 0 24 24" fill="none"><path d="M4 12l5 5L20 6" stroke="#08110d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="step-title-wrap">
+          <div class="step-num">PASO 06 — STOP</div>
+          <div class="step-title">Detrás del swing o del borde opuesto de la VA</div>
+        </div>
+        <div class="chevron">▾</div>
+      </div>
+      <div class="step-body"><div class="step-body-inner">
+        <ul>
+          <li>Stop detrás del swing que formó el patrón Wyckoff</li>
+          <li>O detrás del otro borde de la Value Area, lo que dé más margen lógico</li>
+        </ul>
+      </div></div>
+    </div>
 
-            let maxAbs = 1;
-            for (let d = 1; d <= daysInMonth; d++) {
-                const ds = `${calendarYear}-${String(calendarMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
-                if (dailyPnl[ds]) maxAbs = Math.max(maxAbs, Math.abs(dailyPnl[ds]));
-            }
+    <div class="step" data-accent="cont">
+      <div class="step-head" onclick="toggleStep(this)">
+        <div class="checkbox" onclick="toggleCheck(event,this)"><svg viewBox="0 0 24 24" fill="none"><path d="M4 12l5 5L20 6" stroke="#08110d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="step-title-wrap">
+          <div class="step-num">PASO 07 — TARGET</div>
+          <div class="step-title">Próximo POC o S/R estructural</div>
+        </div>
+        <div class="chevron">▾</div>
+      </div>
+      <div class="step-body"><div class="step-body-inner">
+        <ul>
+          <li>Próximo nodo de volumen relevante (POC de otro rango)</li>
+          <li>O próximo S/R estructural en el camino</li>
+        </ul>
+      </div></div>
+    </div>
 
-            let html = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map(h => `<div class="day-header">${h}</div>`).join('');
-            for (let i = 0; i < startDayOfWeek; i++) html += '<div class="day-cell empty"></div>';
+  </div>
 
-            for (let d = 1; d <= daysInMonth; d++) {
-                const ds = `${calendarYear}-${String(calendarMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
-                const pnl = dailyPnl[ds];
-                const hasData = pnl !== undefined;
-                const isToday = ds === todayStr;
-                let bg = 'var(--surface-light)', color = '#4a5568';
-                if (hasData) {
-                    const intensity = Math.min(Math.abs(pnl) / maxAbs, 1);
-                    bg = pnl >= 0 ? `rgb(${Math.round(40+30*(1-intensity))},${Math.round(180+75*(1-intensity))},${Math.round(50+40*(1-intensity))})`
-                                 : `rgb(${Math.round(240+15*(1-intensity))},${Math.round(50+40*(1-intensity))},${Math.round(50+35*(1-intensity))})`;
-                    color = '#fff';
-                }
-                html += `<div class="day-cell${hasData?' has-data':''}${isToday?' today-indicator':''}" style="background:${bg};color:${color};" data-date="${ds}" data-pnl="${hasData?pnl:''}" onmouseenter="showTooltip(event,'${ds}',${hasData?pnl:'null'})" onmouseleave="hideTooltip()">${d}${hasData?`<span style="font-size:0.6rem;">${(pnl>=0?'+':'')}$${Math.abs(pnl).toFixed(0)}</span>`:''}</div>`;
-            }
-            const totalCells = startDayOfWeek + daysInMonth;
-            const remaining = totalCells % 7 === 0 ? 0 : 7 - (totalCells % 7);
-            for (let i = 0; i < remaining; i++) html += '<div class="day-cell empty"></div>';
-            grid.innerHTML = html;
-        }
+  <!-- ══════════════ MEAN REVERSION ══════════════ -->
+  <div class="panel" id="panel-rev">
 
-        function showTooltip(e, dateStr, pnl) {
-            const tooltip = document.getElementById('calTooltip');
-            if (pnl == null) { tooltip.style.opacity = '0'; return; }
-            const [y, m, d] = dateStr.split('-');
-            tooltip.innerHTML = `<strong>${d}/${m}/${y}</strong><br>${pnl>=0?'🟢':'🔴'} P&L: <strong>${(pnl>=0?'+':'')}$${Math.abs(pnl).toFixed(2)}</strong>`;
-            tooltip.style.opacity = '1';
-            tooltip.style.left = (e.clientX + 16) + 'px';
-            tooltip.style.top = (e.clientY - 40) + 'px';
-        }
-        function hideTooltip() { document.getElementById('calTooltip').style.opacity = '0'; }
+    <div class="step" data-accent="rev">
+      <div class="step-head" onclick="toggleStep(this)">
+        <div class="checkbox" onclick="toggleCheck(event,this)"><svg viewBox="0 0 24 24" fill="none"><path d="M4 12l5 5L20 6" stroke="#08110d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="step-title-wrap">
+          <div class="step-num">PASO 01 — CONTEXTO</div>
+          <div class="step-title">Mercado en rango o tendencia extendida</div>
+        </div>
+        <div class="chevron">▾</div>
+      </div>
+      <div class="step-body"><div class="step-body-inner">
+        <ul>
+          <li>EMA21 y EMA50 muy separadas = tendencia extendida → buscás "precio caro / barato"</li>
+          <li>EMA21 y EMA50 planas y pegadas = rango → operás los bordes</li>
+        </ul>
+      </div></div>
+    </div>
 
-        function navigateMonth(d) {
-            calendarMonth += d;
-            if (calendarMonth < 0) { calendarMonth = 11; calendarYear--; }
-            if (calendarMonth > 11) { calendarMonth = 0; calendarYear++; }
-            renderCalendar();
-        }
-        function goToToday() {
-            const now = new Date(); calendarMonth = now.getMonth(); calendarYear = now.getFullYear(); renderCalendar();
-        }
+    <div class="step" data-accent="rev">
+      <div class="step-head" onclick="toggleStep(this)">
+        <div class="checkbox" onclick="toggleCheck(event,this)"><svg viewBox="0 0 24 24" fill="none"><path d="M4 12l5 5L20 6" stroke="#08110d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="step-title-wrap">
+          <div class="step-num">PASO 02 — ESTIRAMIENTO</div>
+          <div class="step-title">Distancia precio–EMA21 en ATR</div>
+        </div>
+        <div class="chevron">▾</div>
+      </div>
+      <div class="step-body"><div class="step-body-inner">
+        <ul>
+          <li>La EMA21 hace de "banda central" — igual que el centro de tus Bollinger/Keltner</li>
+          <li>Distancia inusual (varios ATR) = candidato a reversión</li>
+        </ul>
+        <div class="callout data">⬥ Usá la fila "Dist. POC (ATR)" de la tabla de stats del indicador VP como referencia rápida</div>
+      </div></div>
+    </div>
 
-        function computeStats(trades) {
-            if (!trades.length) return { totalPnl:0, winRate:0, profitFactor:0, totalTrades:0, totalCommission:0, bestDay:0, worstDay:0, bestStreak:0, maxDrawdown:0 };
-            const dailyPnl = computeDailyPnl(trades);
-            const dailyValues = Object.values(dailyPnl);
-            const totalPnl = dailyValues.reduce((a,b)=>a+b,0);
-            const wins = trades.filter(t=>t.result==='win'), losses = trades.filter(t=>t.result==='loss');
-            const winRate = Math.round((wins.length/trades.length)*100);
-            const grossProfit = wins.reduce((s,t)=>s+t.pnl,0), grossLoss = Math.abs(losses.reduce((s,t)=>s+t.pnl,0));
-            const profitFactor = grossLoss>0 ? Math.round((grossProfit/grossLoss)*100)/100 : (grossProfit>0?Infinity:0);
-            const totalCommission = Math.round(trades.reduce((s,t)=>s+(t.commission||0),0)*100)/100;
-            const bestDay = Math.max(...dailyValues), worstDay = Math.min(...dailyValues);
-            const sortedDates = Object.keys(dailyPnl).sort();
-            let bestStreak=0, cur=0; sortedDates.forEach(d=>{ dailyPnl[d]>0?cur++:cur=0; bestStreak=Math.max(bestStreak,cur); });
-            let peak=0, dd=0, running=0; sortedDates.forEach(d=>{ running+=dailyPnl[d]; peak=Math.max(peak,running); dd=Math.max(dd,peak-running); });
-            const maxDrawdown = peak>0 ? Math.round((dd/peak)*1000)/10 : 0;
-            return { totalPnl:Math.round(totalPnl*100)/100, winRate, profitFactor:profitFactor===Infinity?999:profitFactor, totalTrades:trades.length, totalCommission, bestDay, worstDay, bestStreak, maxDrawdown };
-        }
+    <div class="step" data-accent="rev">
+      <div class="step-head" onclick="toggleStep(this)">
+        <div class="checkbox" onclick="toggleCheck(event,this)"><svg viewBox="0 0 24 24" fill="none"><path d="M4 12l5 5L20 6" stroke="#08110d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="step-title-wrap">
+          <div class="step-num">PASO 03 — ESTRUCTURA</div>
+          <div class="step-title">Precio en borde de VA / low volume node</div>
+        </div>
+        <div class="chevron">▾</div>
+      </div>
+      <div class="step-body"><div class="step-body-inner">
+        <ul>
+          <li>Precio tocando el borde de la Value Area, o fuera de ella</li>
+          <li>Zonas de bajo volumen = el precio no se "queda", tiende a volver rápido</li>
+        </ul>
+      </div></div>
+    </div>
 
-        function updateStats(s) {
-            document.getElementById('statTotalPnl').textContent = (s.totalPnl>=0?'+':'')+'$'+s.totalPnl.toFixed(2);
-            document.getElementById('statTotalPnl').className = 'stat-value '+(s.totalPnl>=0?'green':'red');
-            document.getElementById('statWinRate').textContent = s.winRate+'%';
-            document.getElementById('statProfitFactor').textContent = s.profitFactor===999?'∞':s.profitFactor.toFixed(2);
-            document.getElementById('statTotalTrades').textContent = s.totalTrades;
-            document.getElementById('statTotalCommission').textContent = '$'+s.totalCommission.toFixed(2);
-            document.getElementById('statBestDay').textContent = '$'+s.bestDay.toFixed(2);
-            document.getElementById('statWorstDay').textContent = '$'+Math.abs(s.worstDay).toFixed(2);
-            document.getElementById('statBestStreak').textContent = s.bestStreak;
-            document.getElementById('statMaxDrawdown').textContent = s.maxDrawdown+'%';
-        }
+    <div class="step" data-accent="rev">
+      <div class="step-head" onclick="toggleStep(this)">
+        <div class="checkbox" onclick="toggleCheck(event,this)"><svg viewBox="0 0 24 24" fill="none"><path d="M4 12l5 5L20 6" stroke="#08110d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="step-title-wrap">
+          <div class="step-num">PASO 04 — AGOTAMIENTO</div>
+          <div class="step-title">Histograma Squeeze en color claro</div>
+        </div>
+        <div class="chevron">▾</div>
+      </div>
+      <div class="step-body"><div class="step-body-inner">
+        <ul>
+          <li>Acá lo usás al revés que en continuación: color claro = perdiendo fuerza = agotamiento</li>
+          <li>Es tu confirmación, no tu gatillo de dirección</li>
+        </ul>
+      </div></div>
+    </div>
 
-        function updateTradesTable(trades) {
-            const tbody = document.getElementById('tradesTableBody');
-            const recent = trades.slice(0,30);
-            tbody.innerHTML = recent.length ? recent.map(t=>{
-                const [y,m,d] = t.date.split('-');
-                return `<tr><td>${d}/${m}/${y}</td><td>${t.pair}</td><td>${t.side}</td><td style="color:var(--${t.pnl>=0?'green':'red'})">${(t.pnl>=0?'+':'')}$${Math.abs(t.pnl).toFixed(2)}</td><td>$${t.commission.toFixed(2)}</td><td><span class="badge ${t.result}">${t.result==='win'?'GANANCIA':'PÉRDIDA'}</span></td></tr>`;
-            }).join('') : '<tr><td colspan="6" style="text-align:center;padding:30px;">Sin trades</td></tr>';
-        }
+    <div class="step" data-accent="rev">
+      <div class="step-head" onclick="toggleStep(this)">
+        <div class="checkbox" onclick="toggleCheck(event,this)"><svg viewBox="0 0 24 24" fill="none"><path d="M4 12l5 5L20 6" stroke="#08110d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="step-title-wrap">
+          <div class="step-num">PASO 05 — CONFIRMACIÓN</div>
+          <div class="step-title">Wyckoff de rango: Spring / UTAD</div>
+        </div>
+        <div class="chevron">▾</div>
+      </div>
+      <div class="step-body"><div class="step-body-inner">
+        <ul>
+          <li>Spring en el soporte del rango → reversión al alza</li>
+          <li>UTAD en la resistencia del rango → reversión a la baja</li>
+        </ul>
+      </div></div>
+    </div>
 
-        function updatePnlChart(trades) {
-            if (pnlChartInstance) pnlChartInstance.destroy();
-            const dailyPnl = computeDailyPnl(trades);
-            const sortedDates = Object.keys(dailyPnl).sort();
-            if (!sortedDates.length) return;
-            const cutoff = new Date(); cutoff.setDate(cutoff.getDate()-90);
-            const cutoffStr = cutoff.toISOString().split('T')[0];
-            const filtered = sortedDates.filter(d=>d>=cutoffStr);
-            let running=0; const cumulative = filtered.map(d=>{ running+=dailyPnl[d]; return Math.round(running*100)/100; });
-            const labels = filtered.map(d=>d.slice(5));
-            const ctx = document.getElementById('pnlChart').getContext('2d');
-            pnlChartInstance = new Chart(ctx, {
-                type:'line', data:{ labels, datasets:[{ data:cumulative, borderColor:'#3fb950', backgroundColor:'rgba(63,185,80,0.1)', fill:true, tension:0.35, pointRadius:0 }] },
-                options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ x:{ticks:{color:'#8b949e'},grid:{color:'#30363d'}}, y:{ticks:{color:'#8b949e',callback:v=>'$'+v},grid:{color:'#30363d'}} } }
-            });
-        }
+    <div class="step" data-accent="rev">
+      <div class="step-head" onclick="toggleStep(this)">
+        <div class="checkbox" onclick="toggleCheck(event,this)"><svg viewBox="0 0 24 24" fill="none"><path d="M4 12l5 5L20 6" stroke="#08110d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="step-title-wrap">
+          <div class="step-num">PASO 06 — STOP</div>
+          <div class="step-title">Ajustado, más allá del extremo</div>
+        </div>
+        <div class="chevron">▾</div>
+      </div>
+      <div class="step-body"><div class="step-body-inner">
+        <ul>
+          <li>Más allá del Spring/UTAD — la tesis de reversión se invalida rápido si sigue</li>
+          <li>Stop corto = ratio riesgo/beneficio favorable si el POC está lejos</li>
+        </ul>
+      </div></div>
+    </div>
 
-        function updateAllUI() {
-            renderCalendar();
-            const stats = computeStats(allTrades);
-            updateStats(stats);
-            updateTradesTable(allTrades);
-            updatePnlChart(allTrades);
-        }
+    <div class="step" data-accent="rev">
+      <div class="step-head" onclick="toggleStep(this)">
+        <div class="checkbox" onclick="toggleCheck(event,this)"><svg viewBox="0 0 24 24" fill="none"><path d="M4 12l5 5L20 6" stroke="#08110d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="step-title-wrap">
+          <div class="step-num">PASO 07 — TARGET</div>
+          <div class="step-title">POC como imán / borde opuesto</div>
+        </div>
+        <div class="chevron">▾</div>
+      </div>
+      <div class="step-body"><div class="step-body-inner">
+        <ul>
+          <li>El POC actúa como imán natural — primer target lógico</li>
+          <li>O el borde opuesto de la Value Area / del rango</li>
+        </ul>
+      </div></div>
+    </div>
 
-        function setConnected(state, label) {
-            const statusEl = document.getElementById('connectionStatus');
-            statusEl.innerHTML = state ? '<span class="status-dot connected"></span> Conectado: <strong>'+label+'</strong>' : '<span class="status-dot disconnected"></span> Sin conectar';
-        }
+    <div class="step" data-accent="rev">
+      <div class="step-head" onclick="toggleStep(this)">
+        <div class="checkbox" onclick="toggleCheck(event,this)"><svg viewBox="0 0 24 24" fill="none"><path d="M4 12l5 5L20 6" stroke="#08110d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="step-title-wrap">
+          <div class="step-num">PASO 08 — FILTRO</div>
+          <div class="step-title">Evitar revertir contra tendencia fuerte</div>
+        </div>
+        <div class="chevron">▾</div>
+      </div>
+      <div class="step-body"><div class="step-body-inner">
+        <ul>
+          <li>EMAs alineadas y abriéndose = seguir de largo, no buscar reversión</li>
+        </ul>
+        <div class="callout warn">⚠ Revertir en tendencia extendida SIN señal de agotamiento es el error más caro de este sistema</div>
+      </div></div>
+    </div>
 
-        function showToast(msg, type) {
-            const toast = document.getElementById('toast');
-            toast.textContent = msg; toast.style.transform = 'translateY(0)'; toast.style.opacity = '1';
-            toast.style.borderColor = type==='error'?'var(--red)':'var(--green)';
-            clearTimeout(toast._timeout);
-            toast._timeout = setTimeout(()=>{ toast.style.transform='translateY(120px)'; toast.style.opacity='0'; }, 3000);
-        }
+  </div>
 
-        // Conexión simulada (reemplazar con API real)
-        function connectAndAnalyze() {
-            const apiKey = document.getElementById('apiKeyInput').value.trim();
-            const secretKey = document.getElementById('secretKeyInput').value.trim();
-            if (!apiKey || !secretKey) return showToast('Ingresa API Key y Secret Key', 'error');
-            document.getElementById('loadingOverlay').style.display = 'flex';
-            setTimeout(() => {
-                // Aquí iría la llamada real a la API de BingX.
-                // Por ahora, cargamos datos demo para simular, pero tú debes reemplazar
-                // esta asignación con los datos que obtengas de la API.
-                allTrades = generateDemoData();  // ← Sustituir con tus datos reales
-                updateAllUI();
-                setConnected(true, document.getElementById('accountLabel').value || 'Cuenta BingX');
-                document.getElementById('loadingOverlay').style.display = 'none';
-                showToast('✅ Conectado (simulado). Reemplaza con tu API real.', 'success');
-            }, 1200);
-        }
+  <!-- ══════════════ ÚTIL / RIESGO ══════════════ -->
+  <div class="panel" id="panel-util">
 
-        function loadDemoData() {
-            document.getElementById('loadingOverlay').style.display = 'flex';
-            setTimeout(() => {
-                allTrades = generateDemoData();
-                updateAllUI();
-                setConnected(true, 'Cuenta Demo');
-                document.getElementById('loadingOverlay').style.display = 'none';
-                showToast('📊 Datos demo cargados', 'success');
-            }, 600);
-        }
+    <div class="step" data-accent="util">
+      <div class="step-head" onclick="toggleStep(this)">
+        <div class="checkbox" onclick="toggleCheck(event,this)"><svg viewBox="0 0 24 24" fill="none"><path d="M4 12l5 5L20 6" stroke="#08110d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="step-title-wrap">
+          <div class="step-num">SIEMPRE 01</div>
+          <div class="step-title">Tamaño de posición por % de riesgo fijo</div>
+        </div>
+        <div class="chevron">▾</div>
+      </div>
+      <div class="step-body"><div class="step-body-inner">
+        <ul>
+          <li>Definí el tamaño según cuánto estás dispuesto a perder, no según cuánto querés ganar</li>
+        </ul>
+      </div></div>
+    </div>
 
-        function exportToCSV() {
-            if (!allTrades.length) return showToast('No hay trades', 'error');
-            let csv = 'Fecha,Par,Lado,P&L,Comision,Resultado\n';
-            allTrades.forEach(t=>{ csv+=`${t.date},${t.pair},${t.side},${t.pnl},${t.commission},${t.result==='win'?'GANANCIA':'PERDIDA'}\n`; });
-            const blob = new Blob([csv],{type:'text/csv'});
-            const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'bingx_trades.csv'; a.click();
-            showToast('📥 CSV descargado', 'success');
-        }
+    <div class="step" data-accent="util">
+      <div class="step-head" onclick="toggleStep(this)">
+        <div class="checkbox" onclick="toggleCheck(event,this)"><svg viewBox="0 0 24 24" fill="none"><path d="M4 12l5 5L20 6" stroke="#08110d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="step-title-wrap">
+          <div class="step-num">SIEMPRE 02</div>
+          <div class="step-title">Liquidez y spread antes de entrar</div>
+        </div>
+        <div class="chevron">▾</div>
+      </div>
+      <div class="step-body"><div class="step-body-inner">
+        <ul>
+          <li>Chequeá el spread/liquidez de BTC/USDT y XAU/USD según el horario en que operás</li>
+        </ul>
+      </div></div>
+    </div>
 
-        function copySummaryToClipboard() {
-            const s = computeStats(allTrades);
-            const text = `📊 Resumen BingX\nP&L Total: ${s.totalPnl>=0?'+':''}$${s.totalPnl.toFixed(2)}\nWin Rate: ${s.winRate}%\nProfit Factor: ${s.profitFactor===999?'∞':s.profitFactor}\nTrades: ${s.totalTrades}\nComisiones: $${s.totalCommission.toFixed(2)}\nMejor Día: $${s.bestDay.toFixed(2)}\nPeor Día: -$${Math.abs(s.worstDay).toFixed(2)}\nMejor Racha: ${s.bestStreak}\nMax Drawdown: ${s.maxDrawdown}%`;
-            navigator.clipboard.writeText(text).then(()=>showToast('📋 Resumen copiado', 'success')).catch(()=>showToast('Error al copiar', 'error'));
-        }
+    <div class="step" data-accent="util">
+      <div class="step-head" onclick="toggleStep(this)">
+        <div class="checkbox" onclick="toggleCheck(event,this)"><svg viewBox="0 0 24 24" fill="none"><path d="M4 12l5 5L20 6" stroke="#08110d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="step-title-wrap">
+          <div class="step-num">SIEMPRE 03</div>
+          <div class="step-title">Stop puesto, stop respetado</div>
+        </div>
+        <div class="chevron">▾</div>
+      </div>
+      <div class="step-body"><div class="step-body-inner">
+        <ul>
+          <li>No mover el stop en contra una vez definido</li>
+        </ul>
+      </div></div>
+    </div>
 
-        document.getElementById('toggleSecret').addEventListener('click', function(){
-            const input = document.getElementById('secretKeyInput');
-            input.type = input.type === 'password' ? 'text' : 'password';
-            this.textContent = input.type === 'password' ? '👁️' : '🙈';
-        });
+    <div class="step" data-accent="util">
+      <div class="step-head" onclick="toggleStep(this)">
+        <div class="checkbox" onclick="toggleCheck(event,this)"><svg viewBox="0 0 24 24" fill="none"><path d="M4 12l5 5L20 6" stroke="#08110d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="step-title-wrap">
+          <div class="step-num">SIEMPRE 04</div>
+          <div class="step-title">Journal del setup, no solo del resultado</div>
+        </div>
+        <div class="chevron">▾</div>
+      </div>
+      <div class="step-body"><div class="step-body-inner">
+        <ul>
+          <li>Anotá qué confluencias alinearon (y cuáles no) antes de entrar</li>
+          <li>Revisar fallos de sistema pesa más que revisar operaciones sueltas</li>
+        </ul>
+      </div></div>
+    </div>
 
-        document.addEventListener('keydown', function(e) {
-            if (e.key === 'ArrowLeft' && !document.activeElement?.closest('input')) navigateMonth(-1);
-            if (e.key === 'ArrowRight' && !document.activeElement?.closest('input')) navigateMonth(1);
-            if (e.key === 't' && !document.activeElement?.closest('input')) goToToday();
-        });
+    <div class="step" data-accent="util">
+      <div class="step-head" onclick="toggleStep(this)">
+        <div class="checkbox" onclick="toggleCheck(event,this)"><svg viewBox="0 0 24 24" fill="none"><path d="M4 12l5 5L20 6" stroke="#08110d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="step-title-wrap">
+          <div class="step-num">SIEMPRE 05</div>
+          <div class="step-title">Eventos macro relevantes</div>
+        </div>
+        <div class="chevron">▾</div>
+      </div>
+      <div class="step-body"><div class="step-body-inner">
+        <ul>
+          <li>Especialmente en XAU/USD: datos de inflación, tasas, eventos de la Fed</li>
+        </ul>
+      </div></div>
+    </div>
 
-        // Inicializar completamente vacío
-        updateAllUI();
-        goToToday();
-    </script>
+    <div class="step" data-accent="util">
+      <div class="step-head" onclick="toggleStep(this)">
+        <div class="checkbox" onclick="toggleCheck(event,this)"><svg viewBox="0 0 24 24" fill="none"><path d="M4 12l5 5L20 6" stroke="#08110d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="step-title-wrap">
+          <div class="step-num">SIEMPRE 06</div>
+          <div class="step-title">Chequeo emocional</div>
+        </div>
+        <div class="chevron">▾</div>
+      </div>
+      <div class="step-body"><div class="step-body-inner">
+        <ul>
+          <li>¿Estás operando el setup o estás operando para "recuperar" una pérdida anterior?</li>
+        </ul>
+        <div class="callout warn">⚠ Si la respuesta es lo segundo, cerrá la plataforma</div>
+      </div></div>
+    </div>
+
+  </div>
+
+  <details class="glossary">
+    <summary>Glosario rápido</summary>
+    <div class="glo-item"><span class="glo-term">SPRING</span> — falso quiebre bajo el soporte de un rango de acumulación que se recupera rápido; atrapa vendedores antes de un movimiento alcista.</div>
+    <div class="glo-item"><span class="glo-term">UTAD</span> — falso quiebre sobre la resistencia de un rango de distribución; atrapa compradores antes de un movimiento bajista.</div>
+    <div class="glo-item"><span class="glo-term">SOS / SOW</span> — Sign of Strength / Sign of Weakness. Vela o impulso que confirma la salida real del rango, con volumen a favor.</div>
+    <div class="glo-item"><span class="glo-term">POC</span> — Point of Control: el nivel de precio con más volumen negociado dentro de un rango. Actúa como imán.</div>
+    <div class="glo-item"><span class="glo-term">VALUE AREA</span> — zona donde se concentra ~70% del volumen de un perfil. Sus bordes son niveles de reacción frecuente.</div>
+  </details>
+
+  <footer>
+    ESTE PANEL ES UNA HERRAMIENTA DE CHECKLIST PERSONAL, NO CONSTITUYE ASESORÍA FINANCIERA.<br>
+    LAS DECISIONES DE OPERACIÓN Y SU RIESGO SON TUYAS.
+  </footer>
+
+</div>
+
+<script>
+  const stepsPerMode = { cont: 7, rev: 8, util: 6 };
+  let currentMode = 'cont';
+
+  function setMode(mode){
+    currentMode = mode;
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.mode === mode));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('panel-' + mode).classList.add('active');
+    document.getElementById('progress-fill').className = 'progress-fill ' + mode;
+    updateProgress();
+  }
+
+  function toggleStep(headEl){
+    const step = headEl.closest('.step');
+    step.classList.toggle('open');
+  }
+
+  function toggleCheck(e, box){
+    e.stopPropagation();
+    box.classList.toggle('checked');
+    box.closest('.step').classList.toggle('done', box.classList.contains('checked'));
+    updateProgress();
+  }
+
+  function updateProgress(){
+    const panel = document.getElementById('panel-' + currentMode);
+    const total = panel.querySelectorAll('.step').length;
+    const done = panel.querySelectorAll('.checkbox.checked').length;
+    document.getElementById('progress-label').textContent = done + '/' + total + ' CONFIRMADO';
+    document.getElementById('progress-fill').style.width = (total ? (done/total*100) : 0) + '%';
+  }
+
+  function resetMode(){
+    const panel = document.getElementById('panel-' + currentMode);
+    panel.querySelectorAll('.checkbox.checked').forEach(cb => cb.classList.remove('checked'));
+    panel.querySelectorAll('.step.done').forEach(s => s.classList.remove('done'));
+    updateProgress();
+  }
+
+  function tickClock(){
+    const now = new Date();
+    document.getElementById('clock').textContent = now.toTimeString().slice(0,8);
+  }
+  tickClock();
+  setInterval(tickClock, 1000);
+
+  updateProgress();
+</script>
 </body>
 </html>
